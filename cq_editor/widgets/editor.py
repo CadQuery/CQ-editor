@@ -461,15 +461,20 @@ class Editor(CodeEditor, ComponentMixin):
             cursor.movePosition(QTextCursor.EndOfWord, QTextCursor.KeepAnchor)
             cursor.removeSelectedText()
 
-        # Find the last period in the text
+        # Find the start of the identifier that is being completed
         text_before_cursor = self.toPlainText()[: self.textCursor().position()]
-        last_period_index = text_before_cursor.rfind(".")
+        token_start = len(text_before_cursor)
+        while token_start > 0 and (
+            text_before_cursor[token_start - 1].isalnum()
+            or text_before_cursor[token_start - 1] == "_"
+        ):
+            token_start -= 1
 
-        # Move the cursor to just after the last period position
+        # Move the cursor to the start of the identifier
         cursor = self.textCursor()
-        cursor.setPosition(last_period_index + 1)
+        cursor.setPosition(token_start)
 
-        # Remove text after last period
+        # Remove the identifier
         cursor.movePosition(QTextCursor.EndOfWord, QTextCursor.KeepAnchor)
         cursor.removeSelectedText()
 

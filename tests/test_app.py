@@ -2083,6 +2083,61 @@ def test_autocomplete(main):
     )
 
 
+def _complete(qtbot, editor, text, completion):
+    """
+    Triggers auto-complete at the end of text and selects the given completion.
+    """
+
+    editor.set_text(text)
+    editor.set_cursor_position(len(text))
+
+    editor._trigger_autocomplete()
+    qtbot.wait(100)
+
+    items = editor.completion_list.findItems(completion, Qt.MatchExactly)
+    assert items
+
+    editor.completion_list.itemClicked.emit(items[0])
+    qtbot.wait(100)
+
+    return editor.toPlainText()
+
+
+@pytest.mark.parametrize(
+    "text,completion,expected",
+    [
+        # Bare identifier with no period anywhere in the document
+        ("res = 1\nprin", "print", "res = 1\nprint"),
+        # Bare identifier after an earlier line that contains a period
+        (
+            "import cadquery as cq\nres = cq.Workplane()\nprin",
+            "print",
+            "import cadquery as cq\nres = cq.Workplane()\nprint",
+        ),
+        # Bare function call signature with a period on an earlier line
+        (
+            "import cadquery as cq\nres = cq.Workplane()\nx = abs(",
+            "abs(x)",
+            "import cadquery as cq\nres = cq.Workplane()\nx = abs(x)",
+        ),
+        # Dotted completion
+        (
+            "import cadquery as cq\nres = cq.W",
+            "Workplane",
+            "import cadquery as cq\nres = cq.Workplane",
+        ),
+    ],
+)
+def test_autocomplete_replaces_current_token(editor, text, completion, expected):
+    """
+    Only the identifier being completed should be replaced (#599).
+    """
+
+    qtbot, editor = editor
+
+    assert _complete(qtbot, editor, text, completion) == expected
+
+
 # Skip this test on Linux due to a known issue with Qt and keystrokes
 @pytest.mark.skipif(
     sys.platform.startswith("linux"), reason="Known issue with Qt keystrokes"

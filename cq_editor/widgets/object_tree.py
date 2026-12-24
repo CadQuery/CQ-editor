@@ -21,7 +21,7 @@ from pyqtgraph.parametertree import Parameter, ParameterTree
 
 import qtawesome as qta
 
-from OCP.AIS import AIS_Line
+from OCP.AIS import AIS_Line, AIS_Shape
 from OCP.Geom import Geom_CartesianPoint
 from OCP.gp import gp_Pnt
 from OCP.Bnd import Bnd_Box
@@ -968,7 +968,8 @@ class ObjectTree(QWidget, ComponentMixin):
 
         for item in self._iter_subtree(self.CQ):
             ais = getattr(item, "ais", None)
-            if ais is None:
+            # other interactive objects, e.g. AIS_Line, do not have a shape
+            if not isinstance(ais, AIS_Shape):
                 continue
             if any(ais.Shape().IsEqual(shape) for shape in shapes):
                 item.setSelected(True)

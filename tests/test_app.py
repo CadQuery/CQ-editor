@@ -21,6 +21,8 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtGui import QMouseEvent, QPalette
 
+from OCP.AIS import AIS_Line
+
 from cq_editor.__main__ import MainWindow
 from cq_editor.main_window import DockSeparatorStyle
 from cq_editor.widgets.editor import Editor
@@ -105,6 +107,17 @@ b = cq.Workplane().box(1,1,1)
 sh = b.val()
 a = cq.Assembly().add(sh)
 sk = cq.Sketch().rect(1,1)
+"""
+
+code_show_ais_line = """import cadquery as cq
+from OCP.AIS import AIS_Line
+from OCP.Geom import Geom_CartesianPoint
+
+box = cq.Workplane().box(10, 10, 10)
+line = AIS_Line(Geom_CartesianPoint(0, 0, 0), Geom_CartesianPoint(10, 10, 10))
+
+show_object(line, "line")
+show_object(box, "box")
 """
 
 
@@ -1268,6 +1281,29 @@ def test_selection(main_multi, mocker):
     assert object_tree._export_STEP_action.isEnabled() == False
     assert object_tree._clear_current_action.isEnabled() == False
     assert object_tree.properties_editor.isEnabled() == False
+
+
+def test_selection_non_shape(main_clean):
+    """
+    Selecting a shape in the viewer should also work when other displayed
+    objects, e.g. AIS_Line, are not based on a shape (#323).
+    """
+
+    qtbot, win = main_clean
+
+    viewer = win.components["viewer"]
+    object_tree = win.components["object_tree"]
+    debugger = win.components["debugger"]
+
+    win.components["editor"].set_text(code_show_ais_line)
+    debugger._actions["Run"][0].triggered.emit()
+
+    line, box = (object_tree.CQ.child(i) for i in range(2))
+    assert isinstance(line.ais, AIS_Line)
+
+    viewer.sigObjectSelected.emit([box.shape_display.wrapped])
+
+    assert object_tree.tree.selectedItems() == [box]
 
 
 def test_closing(main_clean_do_not_close):
